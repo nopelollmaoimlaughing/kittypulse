@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KittyPulse 🎀</title>
+<style>
+  :root { --bg:#fff0f6; --card:#fff; --pink:#ff69b4; --pink-dark:#d81b60; --pink-soft:#ffe0ee; --text:#3b182a; --muted:#8a5a72; }
+  * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  body { margin:0; min-height:100vh; background-color:var(--bg); background-image:radial-gradient(#ffc2dc 2px,transparent 2px); background-size:22px 22px; color:var(--text); padding:24px 16px 60px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  header { display:flex; align-items:center; justify-content:space-between; background:var(--card); padding:14px 20px; border-radius:24px; border:2px solid #ffb6d5; box-shadow:0 8px 24px rgba(255,105,180,0.14); margin-bottom:20px; }
+  .brand { display:flex; align-items:center; gap:12px; cursor:pointer; user-select:none; }
+  .bow-logo { width:44px; height:44px; border-radius:14px; background:linear-gradient(135deg,#ff85c0,#ff4081); display:grid; place-items:center; font-size:22px; color:#fff; box-shadow:0 4px 12px rgba(255,64,129,0.3); }
+  .brand-title { font-weight:800; font-size:1.2rem; }
+  .brand-sub { font-size:0.78rem; color:var(--muted); }
+  .vip-badge { display:none; background:#fff3cd; color:#7a4f01; border:1.5px solid #f7c948; padding:6px 12px; border-radius:999px; font-size:0.78rem; font-weight:700; }
+  .vip-badge.active { display:inline-block; }
+  .card { background:var(--card); border:2px solid #ffc6df; border-radius:26px; padding:22px; box-shadow:0 10px 28px rgba(255,105,180,0.12); margin-bottom:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:18px; }
+  .svc-btn { border:2px solid #ffd4e7; background:#fff9fc; border-radius:18px; padding:14px; text-align:left; cursor:pointer; transition:0.15s ease; }
+  .svc-btn.selected,.svc-btn:hover { border-color:var(--pink); background:var(--pink-soft); transform:translateY(-1px); }
+  .svc-name { font-weight:700; font-size:0.95rem; }
+  .svc-rate { font-size:0.78rem; color:var(--muted); margin-top:4px; }
+  label { display:block; font-weight:700; font-size:0.88rem; margin:12px 0 6px; }
+  input[type="text"],input[type="password"] { width:100%; padding:12px 14px; border-radius:14px; border:2px solid #ffc6df; font-size:0.95rem; outline:none; }
+  input:focus { border-color:var(--pink); }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .presets { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .chip { border:1.5px solid #ff9ecb; background:#fff; color:var(--pink-dark); font-weight:700; padding:6px 12px; border-radius:999px; cursor:pointer; font-size:0.82rem; }
+  .chip.active { background:var(--pink); color:#fff; }
+  .captcha-box { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff6fa; border:1.5px dashed #ff8ec2; padding:12px 14px; border-radius:16px; margin-top:14px; }
+  .primary-btn { width:100%; margin-top:16px; padding:14px 18px; border:none; border-radius:16px; background:linear-gradient(135deg,#ff69b4,#e91e63); color:#fff; font-size:1rem; font-weight:800; cursor:pointer; box-shadow:0 6px 18px rgba(233,30,99,0.28); }
+  .status { margin-top:14px; padding:12px 14px; border-radius:14px; background:#fff5fa; color:var(--text); font-size:0.88rem; display:none; }
+  .status.show { display:block; }
+  .modal-backdrop { position:fixed; inset:0; background:rgba(45,14,30,0.45); display:none; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .modal-backdrop.open { display:flex; }
+  .modal { background:#fff; border-radius:24px; padding:22px; max-width:420px; width:100%; border:2px solid #ffb6d5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand" id="brandLogo" title="Tap 5x or press Shift+K for Owner VIP">
+      <div class="bow-logo">🎀</div>
+      <div>
+        <div class="brand-title">KittyPulse</div>
+        <div class="brand-sub">Card-Only Checkout • Instant Delivery</div>
+      </div>
+    </div>
+    <div class="vip-badge" id="vipBadge">👑 OWNER VIP (\$0.00 FREE)</div>
+  </header>
+  <div class="card">
+    <label style="margin-top:0">1. Choose a Boost Package</label>
+    <div class="grid" id="serviceGrid"></div>
+    <label for="targetUrl">2. Profile or Post Link</label>
+    <input id="targetUrl" type="text" placeholder="https://www.tiktok.com/@username/video/..." />
+    <label for="qtySlider">3. Quantity: <span id="qtyLabel">50</span></label>
+    <input id="qtySlider" type="range" min="10" max="500" step="10" value="50" style="width:100%" />
+    <div class="presets" id="qtyPresets"></div>
+    <div class="captcha-box">
+      <label class="row" style="margin:0; cursor:pointer;"><input type="checkbox" id="captchaCheck" /><span>Verify I am not a robot</span></label>
+      <button type="button" class="chip" id="autoSolveBtn">⚡ Auto-Solve</button>
+    </div>
+    <button type="button" class="primary-btn" id="checkoutBtn">Continue to Card Checkout — <span id="priceTag">\$5.00</span></button>
+    <div class="status" id="statusBox"></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="ownerModal">
+  <div class="modal">
+    <h3 style="margin-top:0">👑 Owner VIP Unlock</h3>
+    <p style="font-size:0.88rem; color:var(--muted)">Enter your secret owner password to enable free testing.</p>
+    <input type="password" id="ownerPassInput" placeholder="Enter password..." />
+    <div class="row" style="margin-top:14px; justify-content:flex-end;">
+      <button type="button" class="chip" id="closeModalBtn">Cancel</button>
+      <button type="button" class="chip active" id="unlockOwnerBtn">Unlock</button>
+    </div>
+  </div>
+</div>
+<script>
+const SERVICES = [
+  { id:"followers", name:"Followers 🎀", rate:0.10 },
+  { id:"likes", name:"Hearts 💖", rate:0.06 },
+  { id:"views", name:"Views 👀", rate:0.04 },
+  { id:"shares", name:"Shares 💌", rate:0.07 },
+  { id:"favorites", name:"Favorites ⭐", rate:0.05 },
+  { id:"comments", name:"Comment Hearts 🍓", rate:0.06 }
+];
+const PRESETS = [25, 50, 100, 250, 500];
+let selectedService = SERVICES[0];
+let ownerToken = sessionStorage.getItem("kp_owner_token") || "";
+let tapCount = 0, keyBuffer = "";
+const gridEl = document.getElementById("serviceGrid"), presetsEl = document.getElementById("qtyPresets"), sliderEl = document.getElementById("qtySlider"), qtyLabelEl = document.getElementById("qtyLabel"), priceTagEl = document.getElementById("priceTag"), statusEl = document.getElementById("statusBox"), vipBadgeEl = document.getElementById("vipBadge");
+function setStatus(msg) { statusEl.textContent = msg; statusEl.classList.add("show"); }
+function updatePrice() {
+  const qty = Number(sliderEl.value);
+  qtyLabelEl.textContent = qty;
+  if (ownerToken) { priceTagEl.textContent = "$0.00 FREE (VIP)"; vipBadgeEl.classList.add("active"); }
+  else { priceTagEl.textContent = "$" + Math.max(1.99, qty * selectedService.rate).toFixed(2); vipBadgeEl.classList.remove("active"); }
+}
+function renderServices() {
+  gridEl.innerHTML = "";
+  SERVICES.forEach(s => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "svc-btn" + (s.id === selectedService.id ? " selected" : "");
+    btn.innerHTML = '<div class="svc-name">' + s.name + '</div><div class="svc-rate">$' + s.rate.toFixed(2) + ' / unit</div>';
+    btn.onclick = () => { selectedService = s; renderServices(); updatePrice(); };
+    gridEl.appendChild(btn);
+  });
+}
+function renderPresets() {
+  presetsEl.innerHTML = "";
+  PRESETS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (Number(sliderEl.value) === p ? " active" : "");
+    b.textContent = "+" + p;
+    b.onclick = () => { sliderEl.value = p; renderPresets(); updatePrice(); };
+    presetsEl.appendChild(b);
+  });
+}
+sliderEl.addEventListener("input", () => { renderPresets(); updatePrice(); });
+document.getElementById("autoSolveBtn").addEventListener("click", () => { document.getElementById("captchaCheck").checked = true; setStatus("Verification completed ⚡"); });
+const modalEl = document.getElementById("ownerModal");
+function openModal() { modalEl.classList.add("open"); document.getElementById("ownerPassInput").focus(); }
+function closeModal() { modalEl.classList.remove("open"); }
+document.getElementById("brandLogo").addEventListener("click", () => { tapCount += 1; if (tapCount >= 5) { tapCount = 0; openModal(); } });
+document.addEventListener("keydown", e => {
+  if (e.shiftKey && e.key.toLowerCase() === "k") { openModal(); return; }
+  if (document.activeElement.tagName !== "INPUT") { keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-5); if (keyBuffer === "kitty") { keyBuffer = ""; openModal(); } }
+});
+document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+document.getElementById("unlockOwnerBtn").addEventListener("click", async () => {
+  const password = document.getElementById("ownerPassInput").value;
+  try {
+    const res = await fetch("/api/verify-owner", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({password}) });
+    const data = await res.json();
+    if (data.authorized && data.token) { ownerToken = data.token; sessionStorage.setItem("kp_owner_token", ownerToken); closeModal(); updatePrice(); setStatus("Owner VIP unlocked — $0.00 free mode active!"); }
+    else setStatus("Incorrect owner password.");
+  } catch { setStatus("Could not reach server. Make sure node server.js is running."); }
+});
+document.getElementById("checkoutBtn").addEventListener("click", async () => {
+  const targetUrl = document.getElementById("targetUrl").value.trim();
+  if (!targetUrl) { setStatus("Please enter a profile or post link first."); return; }
+  if (!document.getElementById("captchaCheck").checked) { setStatus("Please complete the verification check first."); return; }
+  setStatus("Processing...");
+  try {
+    const res = await fetch("/api/create-checkout", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ serviceId:selectedService.id, quantity:Number(sliderEl.value), targetUrl, ownerToken }) });
+    const data = await res.json();
+    if (data.freeBypass) { startBotSimulation(targetUrl, selectedService.name, Number(sliderEl.value)); setStatus("VIP Order unlocked for " + targetUrl + " (+" + sliderEl.value + " " + selectedService.name + ") at $0.00!");
+    else if (data.url) window.location.href = data.url;
+    else setStatus(data.error || "Checkout error — check your STRIPE_SECRET_KEY in .env.");
+  } catch { setStatus("Server error — make sure node server.js is running."); }
+});
+const params = new URLSearchParams(window.location.search);
+if (params.get("session_id")) fetch("/api/confirm-payment?session_id=" + encodeURIComponent(params.get("session_id"))).then(r => r.json()).then(d => { if (d.paid) setStatus("Payment confirmed by Stripe! Order unlocked."); });
+else if (params.get("canceled")) setStatus("Checkout canceled.");
+renderServices(); renderPresets(); updatePrice();
+</script>
+<script src="/sim.js"></script></body>
+</html>
